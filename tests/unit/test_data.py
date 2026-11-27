@@ -1,6 +1,6 @@
 import torch
 
-from dgpt.data import SlidingWindowDataset, split_into_train_and_validation
+from dgpt.data import SlidingWindowDataset, split_into_batches, split_into_train_and_validation
 
 
 def test_sliding_window_dataset():
@@ -37,3 +37,45 @@ def test_split_into_train_and_validation():
 
     assert len(train_data) == int(len(data) * (1 - 0.2))
     assert len(validation_data) == int(len(data) - len(train_data))
+
+
+def test_split_batch_equal_batch_sizes():
+    data = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    dataset = SlidingWindowDataset(data=data, window_size=3)
+    iterator = split_into_batches(dataset=dataset, starting_window_index=0, batch_size=3)
+
+    inputs1, targets1 = next(iterator)
+    inputs2, targets2 = next(iterator)
+
+    assert torch.equal(inputs1, torch.tensor([[1, 2, 3], [2, 3, 4], [3, 4, 5]]))
+    assert torch.equal(targets1, torch.tensor([[2, 3, 4], [3, 4, 5], [4, 5, 6]]))
+    assert torch.equal(inputs2, torch.tensor([[4, 5, 6], [5, 6, 7], [6, 7, 8]]))
+    assert torch.equal(targets2, torch.tensor([[5, 6, 7], [6, 7, 8], [7, 8, 9]]))
+    assert len(list(iterator)) == 0
+
+
+def test_split_batch_smaller_end_batch():
+    data = [1, 2, 3, 4, 5, 6, 7, 8]
+    dataset = SlidingWindowDataset(data=data, window_size=3)
+    iterator = split_into_batches(dataset=dataset, starting_window_index=0, batch_size=3)   
+
+    inputs1, targets1 = next(iterator)
+    inputs2, targets2 = next(iterator)
+
+    assert torch.equal(inputs1, torch.tensor([[1, 2, 3], [2, 3, 4], [3, 4, 5]]))
+    assert torch.equal(targets1, torch.tensor([[2, 3, 4], [3, 4, 5], [4, 5, 6]]))
+    assert torch.equal(inputs2, torch.tensor([[4, 5, 6], [5, 6, 7]]))
+    assert torch.equal(targets2, torch.tensor([[5, 6, 7], [6, 7, 8]]))
+    assert len(list(iterator)) == 0
+
+
+def test_split_batch_starting_index():
+    data = [1, 2, 3, 4, 5, 6, 7, 8]
+    dataset = SlidingWindowDataset(data=data, window_size=3)
+    iterator = split_into_batches(dataset=dataset, starting_window_index=2, batch_size=3)
+
+    inputs1, targets1 = next(iterator)
+
+    assert torch.equal(inputs1, torch.tensor([[3, 4, 5], [4, 5, 6], [5, 6, 7]]))
+    assert torch.equal(targets1, torch.tensor([[4, 5, 6], [5, 6, 7], [6, 7, 8]]))
+    assert len(list(iterator)) == 0

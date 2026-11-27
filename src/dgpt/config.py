@@ -13,9 +13,19 @@ class ExperimentConfig:
     """
 
     learning_rate: float = 0.001
+    weight_decay: float = 0.01
+    beta_1: float = 0.9
+    beta_2: float = 0.999
     batch_size: int = 24
-    epochs: int = 10
+    embedding_dim: int = 128
+    context_size: int = 128
+    num_layers: int = 4
+    num_attention_heads: int = 4
+    hidden_dim: int = 512
+    warmup_steps: int = 100
+    total_steps: int = 500
     seed: int = 50
+    checkpoint_path: str = "checkpoint.pt"
 
 def generate_config_hash(config: ExperimentConfig) -> str:
     """

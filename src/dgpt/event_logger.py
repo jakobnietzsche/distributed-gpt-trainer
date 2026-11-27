@@ -11,7 +11,7 @@ class EventLogger:
     Stores events for metrics and debugging.
     """
 
-    def __init__(self, run_directory: str, run_id: str, rank: int):
+    def __init__(self, run_directory: str, run_id: str, rank: int) -> None:
         run_path = Path(run_directory) / run_id
         run_path.mkdir(parents=True, exist_ok=True)
 

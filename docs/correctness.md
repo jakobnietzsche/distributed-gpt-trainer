@@ -1,20 +1,18 @@
 # Correctness
 
-## Invariants
+## Section 1. Invariants (Rules of Correctness)
 
 ### 1. Identical Initial Parameters
-All ranks should starts from identical parameters.
+Before the first update, every rank has the same model parameters.
 
-### 2. Separate Samples
-Each global step should consume separate samples across ranks.
+### 2. Distinct training windows
+Each global batch contains the intended window IDs, with each ID assigned to exactly one rank. Adjacent windows can still overlap in their token content.
 
 ### 3. Gradient Equivalence
-A synchronized gradient should equal the arithmetic mean of the local gradients,
-unless the configured loss scaling specifies otherwise.
+After accumulating and synchronizing gradients, the result matches a single-process gradient on the same global batch, within a stated tolerance. Compare before clipping. If ranks process different numbers of valid tokens, weight each rank’s mean gradient by its token count.
 
 ### 4. Identical Optimizer Updates
-All ranks should apply the same optimizer update in the same order.
+All ranks agree on whether to apply or skip each update. After the step, their model parameters and optimizer state still match.
 
 ### 5. Valid Checkpoints
-Only a fully written checkpoint (i.e., checkpoint can't fail partway through) may be treated
-as resumable.
+Save after a completed update and resume from a fully written, compatible checkpoint. An interrupted save leaves the previous checkpoint usable.

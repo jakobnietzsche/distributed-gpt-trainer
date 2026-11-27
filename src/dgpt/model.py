@@ -213,6 +213,7 @@ class GPT(nn.Module):
             in_features=embedding_dim, out_features=vocab_size, bias=False
         )
 
+        self.context_size = context_size
         self.lm_head.weight = self.embeddings.token_embeddings.weight # We do this to reduce the total number of parameters
 
 
@@ -224,3 +225,28 @@ class GPT(nn.Module):
 
         X = self.final_norm(X)
         return self.lm_head(X)
+
+
+    def generate(self, prompt: torch.Tensor, max_new_tokens: int, generator: torch.Generator) -> torch.Tensor:
+        """Inference-time function for generating new tokens given a prompt.
+        Args:
+            prompt: Token IDs shaped [batch_size, prompt_length]
+            max_new_tokens: Number of tokens to append per sequence
+            generator: Random number generator
+
+        Returns:
+            Token IDs shaped [batch_size, prompt_length + max_new_tokens]
+        """
+        mode = self.training
+        self.eval()
+        try:
+            with torch.no_grad():
+                for _ in range(max_new_tokens):
+                    logits = self.forward(prompt[:, -self.context_size:])
+                    probabilities = torch.softmax(logits, dim=-1)
+                    next_token = torch.multinomial(probabilities[:, -1, :], num_samples=1, generator=generator)
+                    prompt = torch.cat((prompt, next_token), dim=-1)
+        finally:
+            self.train(mode)
+        return prompt
+    

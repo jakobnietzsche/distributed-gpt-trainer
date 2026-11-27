@@ -10,7 +10,7 @@ class EnvironmentReport:
     Used for debugging and reproducibility.
     """
     
-    def __init__(self):
+    def __init__(self) -> None:
         self.os_name: str = platform.system()
         self.os_version: str = platform.release()
         self.machine: str = platform.machine()

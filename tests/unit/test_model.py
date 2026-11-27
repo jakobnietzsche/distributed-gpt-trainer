@@ -354,3 +354,37 @@ def test_embedding_and_lm_head_weight_tying():
         )
 
         assert model.embeddings.token_embeddings.weight is model.lm_head.weight
+
+def test_gpt_generate_distribution(monkeypatch):
+    torch.manual_seed(0)
+    vocab_size = 256
+    model = GPT(
+        embedding_dim=16,
+        vocab_size=vocab_size,
+        context_size=128,
+        num_layers=2,
+        num_attention_heads=4,
+        hidden_dim=64,
+    )
+    chosen_token = 42
+
+    def fake_forward(token_ids):
+        logits = torch.full(
+            (token_ids.size(0), token_ids.size(1), vocab_size),
+            float("-inf"),
+            device=token_ids.device,
+        )
+        logits[..., chosen_token] = 0.0
+        return logits
+
+    monkeypatch.setattr(model, "forward", fake_forward)
+
+    prompt = torch.tensor([[ord(c) for c in "One small step for man"]], dtype=torch.long)
+    prompt_length = prompt.size(1)
+    max_new_tokens = 5
+
+    generated = model.generate(prompt, max_new_tokens, generator=torch.Generator())
+    assert generated.shape[0] == prompt.shape[0]
+    assert generated.shape[1] == prompt.shape[1] + max_new_tokens
+    assert torch.all(generated[:, prompt_length:] == chosen_token)
+    assert torch.equal(generated[:, :prompt_length], prompt)

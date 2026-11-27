@@ -1,4 +1,6 @@
 class ByteTokenizer:
+    vocab_size: int = 256  # Number of possible byte values (0-255)
+    
     def encode(self, text: str) -> list[int]:
         """
         Encodes a string into a list of byte values (0-255).
